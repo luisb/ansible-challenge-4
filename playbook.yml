@@ -11,9 +11,9 @@
 
     - name: Get disk free
       ansible.builtin.set_fact:
-        disk_free_pct: "{{ item.size_available / item.size_total * 100) | round(1) }}"
+        disk_free_pct: "{{ (item.size_available / item.size_total * 100) | round(1) }}"
       loop: "{{ ansible_mounts }}"
-      when: item.mount = '/'
+      when: item.mount == '/'
 
     - name: Get memory_total
       ansible.builtin.set_fact:
