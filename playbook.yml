@@ -29,7 +29,22 @@
       changed_when: false
       register: top_packages
 
+    - name: Parse large packages
+      ansible.builtin.set_fact:
+        large_packages: >-
+          {{ top_packages.stdout_lines
+             | map('regex_replace', '^(\\d+)\\s+(.*)$', '\\2:size:\\1')
+             | map('from_yaml')
+             | list }}
+
     - name: Deploy if disk <20% or mem total < 4096
       ansible.builtin.import_role:
         name: monitoring
       when: disk_free_pct < 20 or mem_tot < 4096
+
+    - name: Remove large packages (>500MB)
+      ansible.builin.package:
+        name: "{{ item.name }}"
+        state: absent
+      loop: "{{ large_packages | default([]) }}"
+      when: large_packages is defined and large_packages | length > 0
