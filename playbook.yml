@@ -21,10 +21,15 @@
 
     - name: Get top 3 largest packages (>500MB)
       ansible.builtin.shell:
-        cmd: rpm -qa --queryformat '%{SIZE} %{NAME}\n' |sort -nr |awk '$1 > 500 * 1024 * 1024' | head -n 3
+        cmd: >
+          rpm -qa --queryformat '%{SIZE} %{NAME}\n' |
+          sort -nr |
+          awk '$1 > 500 * 1024 * 1024' |
+          head -n 3
       changed_when: false
       register: top_packages
 
-    - name: Display top packages
-      ansible.builtin.debug:
-        msg: "{{ top_packages.stdout_lines }}"
+    - name: Deploy if disk <20% or mem total < 4096
+      ansible.builtin.import_role:
+        name: monitoring
+      when: disk_free_pct < 20 or mem_tot < 4096
