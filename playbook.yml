@@ -43,7 +43,7 @@
       when: disk_free_pct < 20 or mem_tot < 4096
 
     - name: Remove large packages (>500MB)
-      ansible.builin.package:
+      ansible.builtin.package:
         name: "{{ item.name }}"
         state: absent
       loop: "{{ large_packages | default([]) }}"
