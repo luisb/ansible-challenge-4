@@ -1,0 +1,30 @@
+---
+- name: Conditionally deploy monitoring
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Create custom facts directory
+      ansible.builtin.file:
+        path: /etc/ansible/facts.d
+        state: directory
+      become: true
+
+    - name: Get disk free
+      ansible.builtin.set_fact:
+        disk_free_pct: "{{ item.size_available / item.size_total * 100) | round(1) }}"
+      loop: "{{ ansible_mounts }}"
+      when: item.mount = '/'
+
+    - name: Get memory_total
+      ansible.builtin.set_fact:
+        mem_tot: ansible_facts['memtotal_mb']
+
+    - name: Get top 3 largest packages (>500MB)
+      ansible.builtin.shell:
+        cmd: rpm -qa --queryformat '%{SIZE} %{NAME}\n' |sort -nr |awk '$1 > 500 * 1024 * 1024' | head -n 3
+      changed_when: false
+      register: top_packages
+
+    - name: Display top packages
+      ansible.builtin.debug:
+        msg: "{{ top_packages.stdout_lines }}"
